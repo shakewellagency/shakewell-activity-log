@@ -206,7 +206,8 @@ final class Store {
 	}
 
 	/**
-	 * Distinct values of a column, for the filter dropdowns.
+	 * Distinct values of a column, for the filter dropdowns. Logins only list real users, so failed-login usernames
+	 * (which anyone can type) do not fill the dropdown; the search box still finds them.
 	 *
 	 * @param string $col user_login or action.
 	 * @return string[]
@@ -215,6 +216,6 @@ final class Store {
 		global $wpdb;
 		$col   = 'action' === $col ? 'action' : 'user_login';
 		$table = self::table();
-		return array_filter( (array) $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT %i FROM %i ORDER BY %i LIMIT 500', $col, $table, $col ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return array_filter( (array) $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT %i FROM %i WHERE user_id >= %d ORDER BY %i LIMIT 500', $col, $table, 'user_login' === $col ? 1 : 0, $col ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 }

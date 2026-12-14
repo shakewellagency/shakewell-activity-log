@@ -41,7 +41,9 @@ final class Importer {
 		$dry = ! empty( $assoc['dry-run'] );
 		$r   = self::run( $dry );
 		if ( null === $r ) {
-			\WP_CLI::error( 'Simple History tables not found.' );
+			// A fresh environment has nothing to import; that must not fail a deploy hook.
+			\WP_CLI::warning( 'Simple History tables not found, nothing to import.' );
+			return;
 		}
 		\WP_CLI::success( sprintf( '%s: %d found, %d %s, %d already imported.', $dry ? 'Dry run' : 'Done', $r['found'], $r['imported'], $dry ? 'would be imported' : 'imported', $r['skipped'] ) );
 	}
@@ -119,6 +121,8 @@ final class Importer {
 			static fn( $m ) => (string) ( $c[ $m[1] ] ?? $m[0] ),
 			(string) $row['message']
 		);
+		// The live log never stores addresses, so old messages that name one lose it too.
+		$message = preg_replace( '/[^\s"<>()@]+(?:@|%40|&#64;)[^\s"<>()@]+/i', '[email removed]', $message );
 		$ip      = (string) apply_filters( 'shakewell_activity_log_ip', (string) ( $c['_server_remote_addr'] ?? '' ), 'import' );
 		$type    = (string) ( $c['_post_type'] ?? ( isset( $c['_edited_user_id'] ) ? 'user' : '' ) );
 		return array(

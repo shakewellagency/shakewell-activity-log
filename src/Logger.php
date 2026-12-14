@@ -22,7 +22,7 @@ final class Logger {
 	/**
 	 * Option names that are logged at all (name only unless also in SAFE_VALUE_OPTIONS).
 	 */
-	private const LOGGED_OPTIONS = array( 'admin_email', 'gmt_offset', 'date_format', 'time_format', 'page_on_front', 'page_for_posts', 'posts_per_page', 'default_comment_status', 'comment_moderation', 'active_plugins' );
+	private const LOGGED_OPTIONS = array( 'admin_email', 'gmt_offset', 'date_format', 'time_format', 'page_on_front', 'page_for_posts', 'posts_per_page', 'default_comment_status', 'comment_moderation' );
 
 	/**
 	 * User ids already logged as logging in during this request (wp_login and set_auth_cookie both fire).
@@ -49,6 +49,8 @@ final class Logger {
 		add_action( 'delete_user', array( self::class, 'user_deleted' ) );
 		add_action( 'set_user_role', array( self::class, 'role_changed' ), 10, 3 );
 		add_action( 'profile_update', array( self::class, 'email_changed' ), 10, 2 );
+		add_action( 'profile_update', array( self::class, 'password_changed' ), 10, 2 );
+		add_action( 'after_password_reset', array( self::class, 'password_reset' ) );
 		add_action( 'activated_plugin', array( self::class, 'plugin_activated' ) );
 		add_action( 'deactivated_plugin', array( self::class, 'plugin_deactivated' ) );
 		add_action( 'deleted_plugin', array( self::class, 'plugin_deleted' ), 10, 2 );
@@ -90,7 +92,7 @@ final class Logger {
 	}
 
 	/**
-	 * Created, published, unpublished, trashed, restored.
+	 * Created, published, unpublished, trashed, restored, and any other status change (draft, pending, scheduled, private).
 	 *
 	 * @param string   $to   New status.
 	 * @param string   $from Old status.
@@ -108,8 +110,12 @@ final class Logger {
 			self::post_event( 'post_published', 'Published', $post );
 		} elseif ( 'publish' === $from ) {
 			self::post_event( 'post_unpublished', 'Unpublished', $post );
-		} elseif ( in_array( $from, array( 'new', 'auto-draft' ), true ) && 'auto-draft' !== $to ) {
+		} elseif ( 'auto-draft' === $to ) {
+			return;
+		} elseif ( in_array( $from, array( 'new', 'auto-draft' ), true ) ) {
 			self::post_event( 'post_created', 'Created', $post );
+		} else {
+			self::post_event( 'post_status_changed', sprintf( 'Changed status from %s to %s on', $from, $to ), $post );
 		}
 	}
 
@@ -338,6 +344,50 @@ final class Logger {
 				)
 			);
 		}
+	}
+
+	/**
+	 * Profile password changed. Only the fact is stored, never the password or its hash.
+	 *
+	 * @param int      $id  User id.
+	 * @param \WP_User $old User before.
+	 */
+	public static function password_changed( $id, $old ): void {
+		$u = get_userdata( (int) $id );
+		if ( $u && $old instanceof \WP_User && $old->user_pass !== $u->user_pass ) {
+			// Changing your own password also sets a new login cookie right after this; that is not a login.
+			if ( get_current_user_id() === $u->ID ) {
+				self::$logged_in[] = $u->ID;
+			}
+			self::password_event( $u, wp_get_current_user() );
+		}
+	}
+
+	/**
+	 * Password reset through the lost-password link. The new password is passed to this hook and is ignored.
+	 *
+	 * @param \WP_User $user The user.
+	 */
+	public static function password_reset( $user ): void {
+		self::password_event( $user, $user );
+	}
+
+	/**
+	 * Logs a password change by $actor.
+	 *
+	 * @param \WP_User $user  Whose password changed.
+	 * @param \WP_User $actor Who changed it.
+	 */
+	private static function password_event( \WP_User $user, \WP_User $actor ): void {
+		Store::log(
+			'user_password_changed',
+			sprintf( 'Changed the password of "%s"', $user->user_login ),
+			array(
+				'user'        => $actor,
+				'object_type' => 'user',
+				'object_id'   => $user->ID,
+			)
+		);
 	}
 
 	/**
