@@ -91,8 +91,8 @@ final class PluginTest extends WP_UnitTestCase {
 		$title = get_post( $id )->post_title;
 		$later = gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS );
 		wp_update_post( array( 'ID' => $id, 'post_status' => 'pending' ) );
-		wp_update_post( array( 'ID' => $id, 'post_status' => 'publish', 'post_date' => $later, 'post_date_gmt' => $later ) ); // The editor's "Schedule".
-		wp_update_post( array( 'ID' => $id, 'post_status' => 'private', 'post_date' => gmdate( 'Y-m-d H:i:s' ), 'post_date_gmt' => gmdate( 'Y-m-d H:i:s' ) ) );
+		wp_update_post( array( 'ID' => $id, 'post_status' => 'publish', 'edit_date' => true, 'post_date' => $later, 'post_date_gmt' => $later ) ); // The editor's "Schedule".
+		wp_update_post( array( 'ID' => $id, 'post_status' => 'private', 'edit_date' => true, 'post_date' => gmdate( 'Y-m-d H:i:s' ), 'post_date_gmt' => gmdate( 'Y-m-d H:i:s' ) ) );
 		wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) );
 		$messages = array_column( $this->rows( 'post_status_changed' ), 'message' );
 		$this->assertSame(
@@ -179,8 +179,22 @@ final class PluginTest extends WP_UnitTestCase {
 		$this->assertSame( 'Changed the password of "bob"', $rows[0]['message'] );
 		$this->assertSame( 'bob', $rows[0]['user_login'], 'a reset is made by the user' );
 		$this->assertSame( 'alice', $rows[1]['user_login'] );
-		$this->assertStringNotContainsString( 'secret', implode( ' ', array_merge( ...$rows ) ) );
+		$all = wp_json_encode( $rows );
+		$this->assertStringNotContainsString( 'Sup3r', $all );
+		$this->assertStringNotContainsString( get_userdata( $uid )->user_pass, $all );
 		$this->assertSame( array(), $this->rows( 'user_email_changed' ) );
+	}
+
+	public function test_changing_your_own_password_is_not_also_a_login(): void {
+		$uid = self::factory()->user->create( array( 'role' => 'editor', 'user_login' => 'bob' ) );
+		wp_set_current_user( $uid );
+		$old = clone get_userdata( $uid );
+		wp_set_password( 'Sup3r-secret-three', $uid );
+		clean_user_cache( $uid );
+		do_action( 'profile_update', $uid, $old );
+		do_action( 'set_auth_cookie', '', 0, 0, $uid ); // What wp_update_user() does next for the signed-in user.
+		$this->assert_logged_once( 'user_password_changed' );
+		$this->assertSame( array(), $this->rows( 'login' ) );
 	}
 
 	public function test_user_filter_lists_real_users_not_failed_login_names(): void {
@@ -350,11 +364,11 @@ final class PluginTest extends WP_UnitTestCase {
 	public function test_simple_history_import_drops_email_addresses_from_messages(): void {
 		global $wpdb;
 		$this->create_simple_history();
-		$wpdb->insert( $wpdb->prefix . 'simple_history', array( 'date' => '2024-03-06 10:00:00', 'logger' => 'SimpleUserLogger', 'message' => 'Changed email of "dave" to dave.d@example.org (was old@example.org)' ) );
+		$wpdb->insert( $wpdb->prefix . 'simple_history', array( 'date' => '2024-03-06 10:00:00', 'logger' => 'SimpleUserLogger', 'message' => 'Changed email of "dave" to dave.d@example.org (was old%40example.org, or old&#64;example.org)' ) );
 		Importer::run();
 		$all = implode( ' ', array_column( $this->rows(), 'message' ) );
 		$this->assertStringContainsString( 'Changed email of "dave" to [email removed]', $all );
-		$this->assertStringNotContainsString( '@example.org', $all );
+		$this->assertStringNotContainsString( 'example.org', $all );
 	}
 
 	public function test_simple_history_import_is_idempotent(): void {

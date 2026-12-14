@@ -122,7 +122,7 @@ final class Importer {
 			(string) $row['message']
 		);
 		// The live log never stores addresses, so old messages that name one lose it too.
-		$message = preg_replace( '/[^\s"<>()]+@[^\s"<>()]+/', '[email removed]', $message );
+		$message = preg_replace( '/[^\s"<>()@]+(?:@|%40|&#64;)[^\s"<>()@]+/i', '[email removed]', $message );
 		$ip      = (string) apply_filters( 'shakewell_activity_log_ip', (string) ( $c['_server_remote_addr'] ?? '' ), 'import' );
 		$type    = (string) ( $c['_post_type'] ?? ( isset( $c['_edited_user_id'] ) ? 'user' : '' ) );
 		return array(

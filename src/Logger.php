@@ -354,7 +354,11 @@ final class Logger {
 	 */
 	public static function password_changed( $id, $old ): void {
 		$u = get_userdata( (int) $id );
-		if ( $u && $old->user_pass !== $u->user_pass ) {
+		if ( $u && $old instanceof \WP_User && $old->user_pass !== $u->user_pass ) {
+			// Changing your own password also sets a new login cookie right after this; that is not a login.
+			if ( get_current_user_id() === $u->ID ) {
+				self::$logged_in[] = $u->ID;
+			}
 			self::password_event( $u, wp_get_current_user() );
 		}
 	}
