@@ -88,14 +88,22 @@ final class PluginTest extends WP_UnitTestCase {
 
 	public function test_every_other_status_change_is_logged_with_who_made_it(): void {
 		$id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$title = get_post( $id )->post_title;
 		$later = gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS );
-		foreach ( array( 'pending', 'future', 'private', 'draft' ) as $to ) {
-			$dates = 'future' === $to ? array( 'post_date' => $later, 'post_date_gmt' => $later ) : array();
-			wp_update_post( array( 'ID' => $id, 'post_status' => $to ) + $dates );
-		}
+		wp_update_post( array( 'ID' => $id, 'post_status' => 'pending' ) );
+		wp_update_post( array( 'ID' => $id, 'post_status' => 'publish', 'post_date' => $later, 'post_date_gmt' => $later ) ); // The editor's "Schedule".
+		wp_update_post( array( 'ID' => $id, 'post_status' => 'private', 'post_date' => gmdate( 'Y-m-d H:i:s' ), 'post_date_gmt' => gmdate( 'Y-m-d H:i:s' ) ) );
+		wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) );
 		$messages = array_column( $this->rows( 'post_status_changed' ), 'message' );
-		$this->assertContains( 'Changed status from draft to pending on post "' . get_post( $id )->post_title . '"', $messages );
-		$this->assertCount( 4, $messages );
+		$this->assertSame(
+			array(
+				"Changed status from private to draft on post \"$title\"",
+				"Changed status from future to private on post \"$title\"",
+				"Changed status from pending to future on post \"$title\"",
+				"Changed status from draft to pending on post \"$title\"",
+			),
+			$messages
+		);
 		$this->assertSame( 'alice', $this->rows( 'post_status_changed' )[0]['user_login'] );
 		$this->assertSame( array(), $this->rows( 'post_published' ) );
 	}
