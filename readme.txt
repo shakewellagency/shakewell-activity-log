@@ -4,7 +4,7 @@ Tags: activity log, audit log, security, logging, accountability
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,12 +18,12 @@ It is deliberately small and does not send data anywhere.
 
 = What is logged =
 
-* Posts and pages of any post type: created, updated, published, unpublished, trashed, restored, deleted. Revisions, autosaves and menu items are ignored (filterable).
+* Posts and pages of any post type: created, updated, published, unpublished, trashed, restored, deleted, and any other status change such as pending, scheduled or private. Revisions, autosaves and menu items are ignored (filterable).
 * Media: uploaded, edited, deleted.
 * Logins, including single sign-on that only sets the login cookie, failed logins (the username that was tried) and logouts.
-* Users: created, deleted, role changed, email address changed.
+* Users: created, deleted, role changed, email address or password changed (the fact only, never the password).
 * Plugins: activated, deactivated, updated, deleted. Themes: switched. WordPress core: updated.
-* Options: only a fixed list of core settings (site title, URLs, admin email, permalinks, timezone, date formats, front page settings, default role, who can register, and the list of active plugins). The list is filterable.
+* Options: only a fixed list of core settings (site title, URLs, admin email, permalinks, timezone, date formats, front page settings, default role and who can register). The list is filterable.
 
 Each entry holds: time (UTC), user ID and login at that moment, role, action, object type and ID, a short message and the IP address.
 
@@ -31,7 +31,7 @@ Each entry holds: time (UTC), user ID and login at that moment, role, action, ob
 
 * Passwords. A failed login stores only the username that was typed.
 * Request bodies, cookies, headers or post content.
-* Option values, except for a short list of harmless ones (site title, tagline, URLs, default role, permalink structure, timezone, language, front page mode, search engine visibility, who can register). Every other option is logged by name only. The admin email and the list of active plugins are logged by name only.
+* Option values, except for a short list of harmless ones (site title, tagline, URLs, default role, permalink structure, timezone, language, front page mode, search engine visibility, who can register). Every other option is logged by name only. The admin email is logged by name only.
 * Email addresses. A changed email is logged as "changed", without the old or new address.
 
 = Privacy =
@@ -91,6 +91,12 @@ Changes made directly in the database, by WP-CLI scripts that bypass WordPress f
 Please do not open a public issue. Follow SECURITY.md in the plugin's repository.
 
 == Changelog ==
+
+= 0.1.2 =
+* Any post status change (draft, pending, scheduled, private) is now logged with who made it.
+* Password changes and resets are logged (the fact only). Imported Simple History messages lose email addresses.
+* The user filter no longer lists failed-login usernames. Activating a plugin no longer writes two extra option rows.
+* The Simple History import command reports a warning instead of failing when its tables do not exist.
 
 = 0.1.1 =
 * Documented the IP address behind a proxy or CDN, and the readme contributor field.
