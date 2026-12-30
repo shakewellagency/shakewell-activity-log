@@ -22,8 +22,9 @@ final class Importer {
 	 * holds for @1x-@4x (also @1.5x), bare, with a numeric size (-300) or ending in an image extension, and
 	 * followed by a delimiter. None of those can end an address: no top-level domain starts with a digit or
 	 * is an image extension. Anything else (john@2x.com, john@2x.png.example) is still removed.
+	 * \xE2\x80[\x98-\x9F] is the UTF-8 for curly quotes, matched as bytes: adding the u flag would break it.
 	 */
-	private const EMAIL = '/[^\s"<>()@]+(?:@|%40|&#64;)(?![1-4](?:\.\d)?x(?:(?:[-_][\w-]+)?(?:\.(?:png|jpe?g|gif|webp|avif|svg))+|-\d+)?(?=$|\xE2\x80[\x98-\x9F]|[\s"\'<>()\[\],;:!?&#\/\\\\|]|\.(?:$|[\s"\'<>()])))[^\s"<>()@]+/i';
+	private const EMAIL = '/[^\s"<>()@]+(?:@|%40|&#64;)(?![1-4](?:\.\d)?x(?:(?:[-_][\w-]+)?(?:\.(?:png|jpe?g|gif|webp|avif|svg))+|-\d+(?:x\d+)?)?(?=$|\xE2\x80[\x98-\x9F]|[\s"\'<>()\[\],;:!?&#\/\\\\|]|\.(?:$|[\s"\'<>()])))[^\s"<>()@]+/i';
 
 	/**
 	 * Adds the WP-CLI command when running under WP-CLI.

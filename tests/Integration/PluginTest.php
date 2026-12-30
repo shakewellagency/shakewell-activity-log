@@ -376,6 +376,7 @@ final class PluginTest extends WP_UnitTestCase {
 		$names = array(
 			'logo@2x',
 			'logo@1.5x-100',
+			'logo@2x-300x200',
 			'logo@2x.png.webp',
 			'“logo@2x.png”',
 			'logo@2x.png',
@@ -405,6 +406,7 @@ final class PluginTest extends WP_UnitTestCase {
 			'jane@3x.com.au',
 			'jane@1.5x.com',
 			'jane@2x-100.com',
+			'jane@2x-300x200.com',
 			'jane@2x.png.example.org',
 			'jane@2x.pngmail.org',
 			'jane@2x.png.webp.org',
