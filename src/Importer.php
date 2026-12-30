@@ -19,7 +19,7 @@ final class Importer {
 
 	/**
 	 * Anything address-like, except a retina file name (logo@2x, logo@3x-300x200.png). The exception only
-	 * holds for @1x-@4x (also @1.5x), bare, with a numeric size (-300) or ending in an image extension, and
+	 * holds for @1x-@4x (also @1.5x), bare, with a numeric size (-300, -300x200) or ending in an image extension, and
 	 * followed by a delimiter. None of those can end an address: no top-level domain starts with a digit or
 	 * is an image extension. Anything else (john@2x.com, john@2x.png.example) is still removed.
 	 * \xE2\x80[\x98-\x9F] is the UTF-8 for curly quotes, matched as bytes: adding the u flag would break it.
