@@ -371,6 +371,55 @@ final class PluginTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'example.org', $all );
 	}
 
+	public function test_simple_history_import_keeps_retina_file_names(): void {
+		global $wpdb;
+		$names = array(
+			'logo@2x',
+			'logo@2x.png',
+			'Logo@3x.JPG',
+			'/wp-content/uploads/2024/03/logo@2x.png',
+			'https://example.org/uploads/hero@3x.webp?ver=2&w=10#top',
+			'hero@2x-300x200.jpeg',
+			'icons@2x/menu.svg',
+			'logo%402x.gif',
+			'Uploaded logo@2x.avif.',
+		);
+		$this->create_simple_history();
+		foreach ( $names as $name ) {
+			$wpdb->insert( $wpdb->prefix . 'simple_history', array( 'date' => '2024-03-06 10:00:00', 'logger' => 'SimpleMediaLogger', 'message' => $name ) );
+		}
+		Importer::run();
+		$messages = array_column( $this->rows(), 'message' );
+		foreach ( $names as $name ) {
+			$this->assertContains( $name, $messages );
+		}
+	}
+
+	public function test_simple_history_import_removes_addresses_that_look_like_retina_names(): void {
+		global $wpdb;
+		$addresses = array(
+			'jane@2x.com',
+			'jane@3x.com.au',
+			'jane@2x.png.example.org',
+			'jane@2x.pngmail.org',
+			'jane@2x-mail.org',
+			'jane@2x.рф',
+			'jane@2xé.org',
+			'jane%402x.io',
+			'jane&#64;3x.net',
+			'jane@example.org/logo@2x.png',
+			'logo@2x.png?email=jane@example.org',
+		);
+		$this->create_simple_history();
+		foreach ( $addresses as $address ) {
+			$wpdb->insert( $wpdb->prefix . 'simple_history', array( 'date' => '2024-03-06 10:00:00', 'logger' => 'SimpleUserLogger', 'message' => "Changed email to $address" ) );
+		}
+		Importer::run();
+		$messages = implode( ' ', array_column( $this->rows(), 'message' ) );
+		$this->assertStringNotContainsString( 'jane', $messages );
+		$this->assertSame( count( $addresses ), substr_count( $messages, '[email removed]' ) );
+	}
+
 	public function test_simple_history_import_is_idempotent(): void {
 		$this->create_simple_history();
 		Importer::run();

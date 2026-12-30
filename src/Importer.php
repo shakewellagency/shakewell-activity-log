@@ -18,6 +18,13 @@ final class Importer {
 	private const BATCH = 500;
 
 	/**
+	 * Anything address-like, except a retina file name (logo@2x, logo@3x-300x200.png). The exception only
+	 * holds for a bare @1x-@4x or one ending in an image extension, followed by a delimiter. No image
+	 * extension is a top-level domain, and anything else (john@2x.com, john@2x.png.example) is still removed.
+	 */
+	private const EMAIL = '/[^\s"<>()@]+(?:@|%40|&#64;)(?![1-4]x(?:(?:[-_][\w-]+)?\.(?:png|jpe?g|gif|webp|avif|svg))?(?=$|[\s"\'<>()\[\],;:!?&#\/\\\\|]|\.(?:$|[\s"\'<>()])))[^\s"<>()@]+/i';
+
+	/**
 	 * Adds the WP-CLI command when running under WP-CLI.
 	 */
 	public static function register_cli(): void {
@@ -122,7 +129,7 @@ final class Importer {
 			(string) $row['message']
 		);
 		// The live log never stores addresses, so old messages that name one lose it too.
-		$message = preg_replace( '/[^\s"<>()@]+(?:@|%40|&#64;)[^\s"<>()@]+/i', '[email removed]', $message );
+		$message = preg_replace( self::EMAIL, '[email removed]', $message );
 		$ip      = (string) apply_filters( 'shakewell_activity_log_ip', (string) ( $c['_server_remote_addr'] ?? '' ), 'import' );
 		$type    = (string) ( $c['_post_type'] ?? ( isset( $c['_edited_user_id'] ) ? 'user' : '' ) );
 		return array(

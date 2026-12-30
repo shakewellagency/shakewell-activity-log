@@ -92,6 +92,9 @@ Please do not open a public issue. Follow SECURITY.md in the plugin's repository
 
 == Changelog ==
 
+= Unreleased =
+* The Simple History import no longer replaces retina image names such as logo@2x.png with "[email removed]".
+
 = 0.1.2 =
 * Any post status change (draft, pending, scheduled, private) is now logged with who made it.
 * Password changes and resets are logged (the fact only). Imported Simple History messages lose email addresses.
