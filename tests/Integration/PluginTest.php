@@ -375,6 +375,7 @@ final class PluginTest extends WP_UnitTestCase {
 		global $wpdb;
 		$names = array(
 			'logo@2x',
+			'logo@1.5x-100',
 			'logo@2x.png',
 			'Logo@3x.JPG',
 			'/wp-content/uploads/2024/03/logo@2x.png',
@@ -400,6 +401,8 @@ final class PluginTest extends WP_UnitTestCase {
 		$addresses = array(
 			'jane@2x.com',
 			'jane@3x.com.au',
+			'jane@1.5x.com',
+			'jane@2x-100.com',
 			'jane@2x.png.example.org',
 			'jane@2x.pngmail.org',
 			'jane@2x-mail.org',
