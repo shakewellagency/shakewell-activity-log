@@ -23,7 +23,7 @@ final class Importer {
 	 * followed by a delimiter. None of those can end an address: no top-level domain starts with a digit or
 	 * is an image extension. Anything else (john@2x.com, john@2x.png.example) is still removed.
 	 */
-	private const EMAIL = '/[^\s"<>()@]+(?:@|%40|&#64;)(?![1-4](?:\.\d)?x(?:(?:[-_][\w-]+)?\.(?:png|jpe?g|gif|webp|avif|svg)|-\d+)?(?=$|[\s"\'<>()\[\],;:!?&#\/\\\\|]|\.(?:$|[\s"\'<>()])))[^\s"<>()@]+/i';
+	private const EMAIL = '/[^\s"<>()@]+(?:@|%40|&#64;)(?![1-4](?:\.\d)?x(?:(?:[-_][\w-]+)?(?:\.(?:png|jpe?g|gif|webp|avif|svg))+|-\d+)?(?=$|\xE2\x80[\x98-\x9F]|[\s"\'<>()\[\],;:!?&#\/\\\\|]|\.(?:$|[\s"\'<>()])))[^\s"<>()@]+/i';
 
 	/**
 	 * Adds the WP-CLI command when running under WP-CLI.
